@@ -189,6 +189,53 @@ void main() {
       );
     });
   });
+  group('stanza gap', () {
+    const additionalStyle = TextStyle(fontSize: 6);
+    final withAdditional = LyricsStyle(
+      lyrics: _lyrics,
+      chords: _chords,
+      additional: additionalStyle,
+    );
+
+    double gap(
+      String text, {
+      List<String> additional = const [],
+      StanzaGap stanzaGap = StanzaGap.fullLine,
+      bool showChords = true,
+    }) =>
+        layoutSong(
+          parseSong(text, additionalLyrics: additional),
+          style: withAdditional,
+          maxWidth: 1000,
+          rowSpacing: 4,
+          showChords: showChords,
+          stanzaGap: stanzaGap,
+        ).stanzaGap;
+
+    test('is one lyric row by default', () {
+      expect(gap('[C]a\n\nb', stanzaGap: StanzaGap.lyricLine), 10 + 4);
+    });
+
+    test('full line is one lyric row without chords', () {
+      expect(gap('a\n\nb'), 10 + 4);
+    });
+
+    test('full line adds the chord row when chords show', () {
+      expect(gap('[C]a\n\nb'), 8 + 10 + 4);
+    });
+
+    test('full line leaves out the chord row when chords are hidden', () {
+      expect(gap('[C]a\n\nb', showChords: false), 10 + 4);
+    });
+
+    test('full line adds a row for each shown set of additional lyrics', () {
+      expect(
+        gap('a\n\nb', additional: ['x\n\ny', 'z', '']),
+        10 + 4 + 2 * (6 + 4),
+      );
+    });
+  });
+
   group('additional lyrics', () {
     const additionalStyle = TextStyle(fontSize: 6);
     final withAdditional = LyricsStyle(
