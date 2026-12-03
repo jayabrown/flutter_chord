@@ -163,6 +163,7 @@ SongLayout layoutSong(
   bool showChords = true,
   double rowSpacing = 0,
   List<String> breakingCharacters = const [],
+  StanzaGap stanzaGap = StanzaGap.lyricLine,
 }) {
   final transposer = ChordTransposer(notation, transpose: transpose);
   final stanzas = [
@@ -183,11 +184,35 @@ SongLayout layoutSong(
         keepWithNext: stanza.isLabel,
       ),
   ];
+  final scaler = style.textScaler;
   // A blank line's worth of space, like the source's blank lines.
-  final stanzaGap =
-      measureText(' ', style.lyrics, textScaler: style.textScaler).height +
-          rowSpacing;
-  return SongLayout(stanzas, stanzaGap: stanzaGap);
+  var gap =
+      measureText(' ', style.lyrics, textScaler: scaler).height + rowSpacing;
+  if (stanzaGap == StanzaGap.fullLine) {
+    if (stanzas.any((s) => s.rows.any((r) => r.chordRowHeight > 0))) {
+      gap += measureText('A', style.chords, textScaler: scaler).height;
+    }
+    final shownSets = <int>{
+      for (final line in document.lines)
+        for (var set = 0; set < line.additional.length; set++)
+          if (line.additional[set].isNotEmpty) set,
+    };
+    final additionalRow =
+        measureText(' ', style.additional, textScaler: scaler).height;
+    gap += shownSets.length * (additionalRow + rowSpacing);
+  }
+  return SongLayout(stanzas, stanzaGap: gap);
+}
+
+/// How much space [layoutSong] leaves between stanzas.
+enum StanzaGap {
+  /// One row of lyrics, like a blank line in the source.
+  lyricLine,
+
+  /// One whole line as shown: a chord row when the song shows chords, a
+  /// row of lyrics, and a row for each set of additional lyrics. Stanzas
+  /// stay as clearly apart as lines are when a line takes several rows.
+  fullLine,
 }
 
 /// Wraps [line] into rows no wider than [maxWidth] and places its chords.

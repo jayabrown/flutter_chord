@@ -72,6 +72,9 @@ class LyricsRenderer extends StatefulWidget {
   /// See [wrapText].
   final List<String> breakingCharacters;
 
+  /// Space between stanzas. See [StanzaGap].
+  final StanzaGap stanzaGap;
+
   const LyricsRenderer({
     super.key,
     required this.lyrics,
@@ -96,6 +99,7 @@ class LyricsRenderer extends StatefulWidget {
     this.initialStanza = 0,
     this.onStanzaChanged,
     this.breakingCharacters = const [],
+    this.stanzaGap = StanzaGap.lyricLine,
   });
 
   @override
@@ -160,6 +164,7 @@ class _LyricsRendererState extends State<LyricsRenderer> {
       widget.showChord,
       widget.lineHeight,
       Object.hashAll(widget.breakingCharacters),
+      widget.stanzaGap,
     );
     if (key != _layoutKey) {
       _layout = layoutSong(
@@ -171,6 +176,7 @@ class _LyricsRendererState extends State<LyricsRenderer> {
         showChords: widget.showChord,
         rowSpacing: widget.lineHeight,
         breakingCharacters: widget.breakingCharacters,
+        stanzaGap: widget.stanzaGap,
       );
       final isReflow = _layoutKey != null;
       _layoutKey = key;
