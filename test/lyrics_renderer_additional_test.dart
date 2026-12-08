@@ -72,7 +72,7 @@ void main() {
               additionalTextStyle: _additional,
               chordStyle: _chords,
               onTapChord: (_) {},
-              rowSpacing: 4,
+              lineHeight: 4,
               lineSpacing: 7,
             ),
           ),

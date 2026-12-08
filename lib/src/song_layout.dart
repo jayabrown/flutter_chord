@@ -105,10 +105,11 @@ class LaidOutRow {
   /// of the lyrics themselves.
   final bool isAdditional;
 
-  /// Space between this row and the row above it. Not used for the first
-  /// row of a stanza, which has the stanza gap above it instead. See the
-  /// spacing parameters of [layoutSong].
-  final double spaceAbove;
+  /// Space between this row and the row above it, or null for the
+  /// stanza's [LaidOutStanza.rowSpacing]. Not used for the first row of a
+  /// stanza, which has the stanza gap above it instead. See the spacing
+  /// parameters of [layoutSong].
+  final double? spaceAbove;
 
   const LaidOutRow({
     required this.lyrics,
@@ -118,7 +119,7 @@ class LaidOutRow {
     required this.lyricHeight,
     required this.chordRowHeight,
     this.isAdditional = false,
-    this.spaceAbove = 0,
+    this.spaceAbove,
   });
 
   double get height => chordRowHeight + lyricHeight;
@@ -133,17 +134,30 @@ class LaidOutStanza {
   /// Keep on the same column or page as the stanza after it.
   final bool keepWithNext;
 
-  const LaidOutStanza(this.rows, {this.keepWithNext = false});
+  /// Vertical space between rows that don't set their own
+  /// [LaidOutRow.spaceAbove].
+  final double rowSpacing;
+
+  const LaidOutStanza(
+    this.rows, {
+    required this.rowSpacing,
+    this.keepWithNext = false,
+  });
+
+  /// Space between row [index] and the row above it. Zero for the first
+  /// row.
+  double spaceBefore(int index) =>
+      index == 0 ? 0 : rows[index].spaceAbove ?? rowSpacing;
 
   double get height => heightOf(0, rows.length);
 
   /// Height of rows [start] up to [end] (exclusive) shown together: their
-  /// heights and the [LaidOutRow.spaceAbove] between them.
+  /// heights and the space between them.
   double heightOf(int start, int end) {
     var height = 0.0;
     for (var r = start; r < end; r++) {
       height += rows[r].height;
-      if (r > start) height += rows[r].spaceAbove;
+      if (r > start) height += spaceBefore(r);
     }
     return height;
   }
@@ -163,7 +177,7 @@ class SongLayout {
 /// Lays [document] out for [maxWidth]: transposes chords, wraps long lines
 /// and places every chord over its syllable.
 ///
-/// Space between rows, set on each row as [LaidOutRow.spaceAbove]:
+/// Space between rows of a stanza:
 /// - [lineSpacing] above the first row of a line that has no chord row,
 ///   so separate lines stay clear of each other. A chord row already does
 ///   that, so a line that starts with one gets [rowSpacing].
@@ -206,7 +220,10 @@ SongLayout layoutSong(
     );
     return [
       for (var i = 0; i < rows.length; i++)
-        rows[i]._withSpaceAbove(spaceAbove(rows[i], startsLine: i == 0)),
+        rows[i]._withSpaceAbove(
+          spaceAbove(rows[i], startsLine: i == 0),
+          rowSpacing,
+        ),
     ];
   }
 
@@ -214,6 +231,7 @@ SongLayout layoutSong(
     for (final stanza in document.stanzas)
       LaidOutStanza(
         [for (final line in stanza.lines) ...rowsOf(line)],
+        rowSpacing: rowSpacing,
         keepWithNext: stanza.isLabel,
       ),
   ];
@@ -500,16 +518,19 @@ List<TextSegment> wrapText(
 }
 
 extension on LaidOutRow {
-  LaidOutRow _withSpaceAbove(double space) => space == spaceAbove
-      ? this
-      : LaidOutRow(
-          lyrics: lyrics,
-          lyricStyle: lyricStyle,
-          chords: chords,
-          lyricWidth: lyricWidth,
-          lyricHeight: lyricHeight,
-          chordRowHeight: chordRowHeight,
-          isAdditional: isAdditional,
-          spaceAbove: space,
-        );
+  /// Sets [spaceAbove] to [space], or leaves it null when that is the
+  /// stanza's [rowSpacing].
+  LaidOutRow _withSpaceAbove(double space, double rowSpacing) =>
+      space == rowSpacing
+          ? this
+          : LaidOutRow(
+              lyrics: lyrics,
+              lyricStyle: lyricStyle,
+              chords: chords,
+              lyricWidth: lyricWidth,
+              lyricHeight: lyricHeight,
+              chordRowHeight: chordRowHeight,
+              isAdditional: isAdditional,
+              spaceAbove: space,
+            );
 }

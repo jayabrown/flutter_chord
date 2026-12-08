@@ -359,7 +359,7 @@ void main() {
     // Space above each row after the first of its stanza.
     List<double> spaces(SongLayout layout) => [
           for (final stanza in layout.stanzas)
-            ...stanza.rows.skip(1).map((r) => r.spaceAbove),
+            for (var r = 1; r < stanza.rows.length; r++) stanza.spaceBefore(r),
         ];
 
     test('puts line spacing above each line without a chord row', () {
@@ -409,10 +409,10 @@ void main() {
     });
 
     test('line and additional spacing default to row spacing', () {
-      expect(
-        spaces(lay('a\nb', additional: ['x\ny'], lineSpacing: null)),
-        [4, 4, 4],
-      );
+      final layout = lay('a\nb', additional: ['x\ny'], lineSpacing: null);
+      expect(spaces(layout), [4, 4, 4]);
+      // Rows then use the stanza's spacing, as before.
+      expect(layout.rows.map((r) => r.spaceAbove), everyElement(isNull));
     });
 
     test('does not change the gap between stanzas', () {

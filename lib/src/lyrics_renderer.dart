@@ -31,13 +31,13 @@ class LyricsRenderer extends StatefulWidget {
   /// Auto-scroll speed in logical pixels per second; 0 means no scroll.
   final int scrollSpeed;
 
-  /// Space between rows, such as the rows of a wrapped line.
-  final double rowSpacing;
+  /// Extra height between rows, such as the rows of a wrapped line.
+  final double lineHeight;
 
-  /// Space above a line that has no chord row. Defaults to [rowSpacing].
+  /// Space above a line that has no chord row. Defaults to [lineHeight].
   final double? lineSpacing;
 
-  /// Space above each row of [additionalLyrics]. Defaults to [rowSpacing].
+  /// Space above each row of [additionalLyrics]. Defaults to [lineHeight].
   final double? additionalSpacing;
 
   /// Widget before the lyrics start.
@@ -96,7 +96,7 @@ class LyricsRenderer extends StatefulWidget {
     this.showChord = true,
     this.transposeIncrement = 0,
     this.scrollSpeed = 0,
-    this.rowSpacing = 8.0,
+    this.lineHeight = 8.0,
     this.lineSpacing,
     this.additionalSpacing,
     this.scrollPhysics = const ClampingScrollPhysics(),
@@ -170,7 +170,7 @@ class _LyricsRendererState extends State<LyricsRenderer> {
       widget.transposeIncrement,
       widget.chordNotation,
       widget.showChord,
-      widget.rowSpacing,
+      widget.lineHeight,
       widget.lineSpacing,
       widget.additionalSpacing,
       Object.hashAll(widget.breakingCharacters),
@@ -184,7 +184,7 @@ class _LyricsRendererState extends State<LyricsRenderer> {
         transpose: widget.transposeIncrement,
         notation: widget.chordNotation,
         showChords: widget.showChord,
-        rowSpacing: widget.rowSpacing,
+        rowSpacing: widget.lineHeight,
         lineSpacing: widget.lineSpacing,
         additionalSpacing: widget.additionalSpacing,
         breakingCharacters: widget.breakingCharacters,
@@ -241,7 +241,7 @@ class _LyricsRendererState extends State<LyricsRenderer> {
                 if (s > 0) SizedBox(height: layout.stanzaGap),
                 for (var r = 0; r < layout.stanzas[s].rows.length; r++) ...[
                   if (r > 0)
-                    SizedBox(height: layout.stanzas[s].rows[r].spaceAbove),
+                    SizedBox(height: layout.stanzas[s].spaceBefore(r)),
                   ChordLyricRow(
                     key: r == 0 ? _stanzaKeys[s] : null,
                     row: layout.stanzas[s].rows[r],
