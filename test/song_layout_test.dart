@@ -335,4 +335,91 @@ void main() {
       expect(layout.stanzas.single.height, 10 + 4 + 6);
     });
   });
+
+  group('row spacing', () {
+    SongLayout lay(
+      String text, {
+      List<String> additional = const [],
+      double? lineSpacing = 7,
+      double? additionalSpacing,
+      bool showChords = true,
+      LyricsStyle? using,
+      double maxWidth = 1000,
+    }) =>
+        layoutSong(
+          parseSong(text, additionalLyrics: additional),
+          style: using ?? style,
+          maxWidth: maxWidth,
+          rowSpacing: 4,
+          lineSpacing: lineSpacing,
+          additionalSpacing: additionalSpacing,
+          showChords: showChords,
+        );
+
+    // Space above each row after the first of its stanza.
+    List<double> spaces(SongLayout layout) => [
+          for (final stanza in layout.stanzas)
+            for (var r = 1; r < stanza.rows.length; r++) stanza.spaceBefore(r),
+        ];
+
+    test('puts line spacing above each line without a chord row', () {
+      final layout = lay('a\nb\nc');
+      expect(spaces(layout), [7, 7]);
+      expect(layout.stanzas.single.height, 3 * 10 + 2 * 7);
+    });
+
+    test('puts row spacing above a line with a chord row', () {
+      expect(spaces(lay('[C]a\n[D]b\nc')), [4, 7]);
+    });
+
+    test('uses line spacing for every line when chords are hidden', () {
+      expect(spaces(lay('[C]a\n[D]b', showChords: false)), [7]);
+    });
+
+    test('keeps wrapped rows and additional lines at row spacing', () {
+      final layout = lay('aaa bbb\nc', additional: ['x\ny'], maxWidth: 50);
+      expect(
+        layout.stanzas.single.rows.map((r) => r.lyrics),
+        ['aaa', 'bbb', 'x', 'c', 'y'],
+      );
+      expect(spaces(layout), [4, 4, 7, 4]);
+    });
+
+    test('puts additional spacing above additional rows', () {
+      final layout = lay(
+        'aaa bbb\nc',
+        additional: ['x\ny', 'z'],
+        maxWidth: 50,
+        additionalSpacing: 1,
+      );
+      expect(
+        layout.stanzas.single.rows.map((r) => r.lyrics),
+        ['aaa', 'bbb', 'x', 'z', 'c', 'y'],
+      );
+      expect(spaces(layout), [4, 1, 1, 7, 1]);
+    });
+
+    test('is not scaled with the text', () {
+      final scaled = LyricsStyle(
+        lyrics: _lyrics,
+        chords: _chords,
+        textScaler: const TextScaler.linear(2),
+      );
+      expect(spaces(lay('a\nb', using: scaled)), [7]);
+    });
+
+    test('line and additional spacing default to row spacing', () {
+      final layout = lay('a\nb', additional: ['x\ny'], lineSpacing: null);
+      expect(spaces(layout), [4, 4, 4]);
+      // Rows then use the stanza's spacing, as before.
+      expect(layout.rows.map((r) => r.spaceAbove), everyElement(isNull));
+    });
+
+    test('does not change the gap between stanzas', () {
+      expect(
+        lay('a\n\nb', additionalSpacing: 0).stanzaGap,
+        lay('a\n\nb', lineSpacing: null).stanzaGap,
+      );
+    });
+  });
 }

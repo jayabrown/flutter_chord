@@ -6,13 +6,14 @@ import 'support/real_songs.dart';
 
 const _gap = 10.0;
 
-LaidOutRow _row(double height) => LaidOutRow(
+LaidOutRow _row(double height, {double? spaceAbove}) => LaidOutRow(
       lyrics: 'x',
       lyricStyle: const TextStyle(),
       chords: const [],
       lyricWidth: 10,
       lyricHeight: height,
       chordRowHeight: 0,
+      spaceAbove: spaceAbove,
     );
 
 /// A stanza of [rows] rows, 10 high each.
@@ -212,7 +213,7 @@ void main() {
                 if (i > 0) used += layout.stanzaGap;
                 for (var r = piece.startRow; r < piece.endRow; r++) {
                   used += stanza.rows[r].height;
-                  if (r > piece.startRow) used += stanza.rowSpacing;
+                  if (r > piece.startRow) used += stanza.spaceBefore(r);
                 }
               }
               expect(used, lessThanOrEqualTo(height));
@@ -221,5 +222,22 @@ void main() {
         });
       }
     }
+  });
+
+  test('counts the space above rows', () {
+    // Without the space the stanza is 40 high and fits a column; with it,
+    // 70, so it has to split.
+    final stanza = LaidOutStanza(
+      [
+        _row(10),
+        for (var i = 0; i < 3; i++) _row(10, spaceAbove: 10),
+      ],
+      rowSpacing: 0,
+    );
+    expect(stanza.height, 70);
+    final pages = paginate(_song([stanza]), columns: 2, columnHeight: 60);
+    expect(_describe(pages), [
+      ['0:0-3', '0:3-4'],
+    ]);
   });
 }
