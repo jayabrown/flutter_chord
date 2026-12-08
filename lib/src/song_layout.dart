@@ -105,10 +105,10 @@ class LaidOutRow {
   /// of the lyrics themselves.
   final bool isAdditional;
 
-  /// Space above this row on top of [LaidOutStanza.rowSpacing], when it is
-  /// not the first row of its stanza. Negative to sit closer. See the
-  /// `lineGap` and `additionalSpacing` of [layoutSong].
-  final double extraSpaceAbove;
+  /// Space between this row and the row above it. Not used for the first
+  /// row of a stanza, which has the stanza gap above it instead. See the
+  /// spacing parameters of [layoutSong].
+  final double spaceAbove;
 
   const LaidOutRow({
     required this.lyrics,
@@ -118,20 +118,8 @@ class LaidOutRow {
     required this.lyricHeight,
     required this.chordRowHeight,
     this.isAdditional = false,
-    this.extraSpaceAbove = 0,
+    this.spaceAbove = 0,
   });
-
-  /// A copy of this row with [extraSpaceAbove] set to [space].
-  LaidOutRow withExtraSpaceAbove(double space) => LaidOutRow(
-        lyrics: lyrics,
-        lyricStyle: lyricStyle,
-        chords: chords,
-        lyricWidth: lyricWidth,
-        lyricHeight: lyricHeight,
-        chordRowHeight: chordRowHeight,
-        isAdditional: isAdditional,
-        extraSpaceAbove: space,
-      );
 
   double get height => chordRowHeight + lyricHeight;
 
@@ -145,29 +133,17 @@ class LaidOutStanza {
   /// Keep on the same column or page as the stanza after it.
   final bool keepWithNext;
 
-  /// Vertical space between rows.
-  final double rowSpacing;
-
-  const LaidOutStanza(
-    this.rows, {
-    required this.rowSpacing,
-    this.keepWithNext = false,
-  });
-
-  /// Vertical space between row [index] and the row before it. Zero for
-  /// the first row.
-  double spaceBefore(int index) =>
-      index == 0 ? 0 : rowSpacing + rows[index].extraSpaceAbove;
+  const LaidOutStanza(this.rows, {this.keepWithNext = false});
 
   double get height => heightOf(0, rows.length);
 
-  /// Height of rows [start] up to [end] (exclusive) shown together, with
-  /// the space between them but not the space before [start].
+  /// Height of rows [start] up to [end] (exclusive) shown together: their
+  /// heights and the [LaidOutRow.spaceAbove] between them.
   double heightOf(int start, int end) {
     var height = 0.0;
     for (var r = start; r < end; r++) {
       height += rows[r].height;
-      if (r > start) height += spaceBefore(r);
+      if (r > start) height += rows[r].spaceAbove;
     }
     return height;
   }
@@ -187,16 +163,16 @@ class SongLayout {
 /// Lays [document] out for [maxWidth]: transposes chords, wraps long lines
 /// and places every chord over its syllable.
 ///
-/// [rowSpacing] goes between all rows of a stanza. [lineGap] is added
-/// before the first row of each line that has no chord row, so wrapped
-/// rows and additional lines stay grouped with their line while separate
-/// lines stay clear of each other. It is scaled by the style's text
-/// scaler, like the text. Rows with chords are unchanged: their chord row
-/// already separates them.
+/// Space between rows, set on each row as [LaidOutRow.spaceAbove]:
+/// - [lineSpacing] above the first row of a line that has no chord row,
+///   so separate lines stay clear of each other. A chord row already does
+///   that, so a line that starts with one gets [rowSpacing].
+/// - [additionalSpacing] above each row of an additional line, so it can
+///   sit close to the line it belongs to.
+/// - [rowSpacing] above every other row, such as a wrapped row.
 ///
-/// [additionalSpacing], when given, replaces [rowSpacing] before the rows
-/// of additional lines, so they can sit closer to the line they belong
-/// to. It is not scaled.
+/// [lineSpacing] and [additionalSpacing] default to [rowSpacing]. All three
+/// are logical pixels and are not scaled with the text.
 SongLayout layoutSong(
   SongDocument document, {
   required LyricsStyle style,
@@ -205,13 +181,20 @@ SongLayout layoutSong(
   ChordNotation notation = ChordNotation.american,
   bool showChords = true,
   double rowSpacing = 0,
-  double lineGap = 0,
+  double? lineSpacing,
   double? additionalSpacing,
   List<String> breakingCharacters = const [],
   StanzaGap stanzaGap = StanzaGap.lyricLine,
 }) {
   final transposer = ChordTransposer(notation, transpose: transpose);
-  final scaledLineGap = style.textScaler.scale(lineGap);
+  double spaceAbove(LaidOutRow row, {required bool startsLine}) {
+    if (startsLine && row.chordRowHeight == 0) {
+      return lineSpacing ?? rowSpacing;
+    }
+    if (row.isAdditional) return additionalSpacing ?? rowSpacing;
+    return rowSpacing;
+  }
+
   List<LaidOutRow> rowsOf(LyricLine line) {
     final rows = layoutLine(
       line,
@@ -221,19 +204,9 @@ SongLayout layoutSong(
       showChords: showChords,
       breakingCharacters: breakingCharacters,
     );
-    final additionalExtra =
-        additionalSpacing == null ? 0.0 : additionalSpacing - rowSpacing;
     return [
       for (var i = 0; i < rows.length; i++)
-        if (i == 0)
-          // A chord row already keeps the line clear of the one above.
-          rows[i].chordRowHeight > 0 || scaledLineGap == 0
-              ? rows[i]
-              : rows[i].withExtraSpaceAbove(scaledLineGap)
-        else if (rows[i].isAdditional && additionalExtra != 0)
-          rows[i].withExtraSpaceAbove(additionalExtra)
-        else
-          rows[i],
+        rows[i]._withSpaceAbove(spaceAbove(rows[i], startsLine: i == 0)),
     ];
   }
 
@@ -241,7 +214,6 @@ SongLayout layoutSong(
     for (final stanza in document.stanzas)
       LaidOutStanza(
         [for (final line in stanza.lines) ...rowsOf(line)],
-        rowSpacing: rowSpacing,
         keepWithNext: stanza.isLabel,
       ),
   ];
@@ -525,4 +497,19 @@ List<TextSegment> wrapText(
   }
   if (current.isNotEmpty) segments.add(TextSegment(current, currentStart));
   return segments;
+}
+
+extension on LaidOutRow {
+  LaidOutRow _withSpaceAbove(double space) => space == spaceAbove
+      ? this
+      : LaidOutRow(
+          lyrics: lyrics,
+          lyricStyle: lyricStyle,
+          chords: chords,
+          lyricWidth: lyricWidth,
+          lyricHeight: lyricHeight,
+          chordRowHeight: chordRowHeight,
+          isAdditional: isAdditional,
+          spaceAbove: space,
+        );
 }

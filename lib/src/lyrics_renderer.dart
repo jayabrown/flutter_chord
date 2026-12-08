@@ -31,15 +31,13 @@ class LyricsRenderer extends StatefulWidget {
   /// Auto-scroll speed in logical pixels per second; 0 means no scroll.
   final int scrollSpeed;
 
-  /// Extra height between rows.
-  final double lineHeight;
+  /// Space between rows, such as the rows of a wrapped line.
+  final double rowSpacing;
 
-  /// Extra height before each line that has no chord row, on top of
-  /// [lineHeight]. Scaled by [scaleFactor]. See [layoutSong].
-  final double lineGap;
+  /// Space above a line that has no chord row. Defaults to [rowSpacing].
+  final double? lineSpacing;
 
-  /// Height before each row of [additionalLyrics], in place of
-  /// [lineHeight]. Defaults to [lineHeight]. See [layoutSong].
+  /// Space above each row of [additionalLyrics]. Defaults to [rowSpacing].
   final double? additionalSpacing;
 
   /// Widget before the lyrics start.
@@ -98,8 +96,8 @@ class LyricsRenderer extends StatefulWidget {
     this.showChord = true,
     this.transposeIncrement = 0,
     this.scrollSpeed = 0,
-    this.lineHeight = 8.0,
-    this.lineGap = 0,
+    this.rowSpacing = 8.0,
+    this.lineSpacing,
     this.additionalSpacing,
     this.scrollPhysics = const ClampingScrollPhysics(),
     this.leadingWidget,
@@ -172,8 +170,8 @@ class _LyricsRendererState extends State<LyricsRenderer> {
       widget.transposeIncrement,
       widget.chordNotation,
       widget.showChord,
-      widget.lineHeight,
-      widget.lineGap,
+      widget.rowSpacing,
+      widget.lineSpacing,
       widget.additionalSpacing,
       Object.hashAll(widget.breakingCharacters),
       widget.stanzaGap,
@@ -186,8 +184,8 @@ class _LyricsRendererState extends State<LyricsRenderer> {
         transpose: widget.transposeIncrement,
         notation: widget.chordNotation,
         showChords: widget.showChord,
-        rowSpacing: widget.lineHeight,
-        lineGap: widget.lineGap,
+        rowSpacing: widget.rowSpacing,
+        lineSpacing: widget.lineSpacing,
         additionalSpacing: widget.additionalSpacing,
         breakingCharacters: widget.breakingCharacters,
         stanzaGap: widget.stanzaGap,
@@ -243,7 +241,7 @@ class _LyricsRendererState extends State<LyricsRenderer> {
                 if (s > 0) SizedBox(height: layout.stanzaGap),
                 for (var r = 0; r < layout.stanzas[s].rows.length; r++) ...[
                   if (r > 0)
-                    SizedBox(height: layout.stanzas[s].spaceBefore(r)),
+                    SizedBox(height: layout.stanzas[s].rows[r].spaceAbove),
                   ChordLyricRow(
                     key: r == 0 ? _stanzaKeys[s] : null,
                     row: layout.stanzas[s].rows[r],

@@ -135,7 +135,7 @@ class _HomePageState extends State<HomePage> {
                 },
                 transposeIncrement: transposeIncrement,
                 scrollSpeed: scrollSpeed,
-                lineHeight: 4,
+                rowSpacing: 4,
                 leadingWidget: Padding(
                   padding: const EdgeInsets.symmetric(
                     vertical: 16,

@@ -58,7 +58,7 @@ void main() {
     expect(none.map((r) => r.lyrics), ['aaa bbb', 'ccc', 'ddd']);
   });
 
-  testWidgets('puts the line gap before lines without chords', (tester) async {
+  testWidgets('draws rows with the laid-out spacing', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Align(
@@ -72,8 +72,8 @@ void main() {
               additionalTextStyle: _additional,
               chordStyle: _chords,
               onTapChord: (_) {},
-              lineHeight: 4,
-              lineGap: 3,
+              rowSpacing: 4,
+              lineSpacing: 7,
             ),
           ),
         ),
@@ -84,7 +84,7 @@ void main() {
         tester.getTopLeft(find.byWidget(element.widget)).dy,
     ];
     // aaa (10), one (6), bbb (10), two: 4 between the rows of a line,
-    // 4 + 3 before a new line.
+    // 7 before a new line.
     expect(tops, [0, 14, 27, 41]);
   });
 }
