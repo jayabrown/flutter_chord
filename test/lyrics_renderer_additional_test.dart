@@ -57,4 +57,34 @@ void main() {
     final none = await _renderRows(tester, additionalLyrics: []);
     expect(none.map((r) => r.lyrics), ['aaa bbb', 'ccc', 'ddd']);
   });
+
+  testWidgets('puts the line gap before lines without chords', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 200,
+            child: LyricsRenderer(
+              lyrics: 'aaa\nbbb',
+              additionalLyrics: const ['one\ntwo'],
+              textStyle: _lyrics,
+              additionalTextStyle: _additional,
+              chordStyle: _chords,
+              onTapChord: (_) {},
+              lineHeight: 4,
+              lineGap: 3,
+            ),
+          ),
+        ),
+      ),
+    );
+    final tops = [
+      for (final element in find.byType(ChordLyricRow).evaluate())
+        tester.getTopLeft(find.byWidget(element.widget)).dy,
+    ];
+    // aaa (10), one (6), bbb (10), two: 4 between the rows of a line,
+    // 4 + 3 before a new line.
+    expect(tops, [0, 14, 27, 41]);
+  });
 }

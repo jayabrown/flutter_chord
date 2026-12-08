@@ -34,6 +34,10 @@ class LyricsRenderer extends StatefulWidget {
   /// Extra height between rows.
   final double lineHeight;
 
+  /// Extra height before each line that has no chord row, on top of
+  /// [lineHeight]. Scaled by [scaleFactor]. See [layoutSong].
+  final double lineGap;
+
   /// Widget before the lyrics start.
   final Widget? leadingWidget;
 
@@ -91,6 +95,7 @@ class LyricsRenderer extends StatefulWidget {
     this.transposeIncrement = 0,
     this.scrollSpeed = 0,
     this.lineHeight = 8.0,
+    this.lineGap = 0,
     this.scrollPhysics = const ClampingScrollPhysics(),
     this.leadingWidget,
     this.trailingWidget,
@@ -163,6 +168,7 @@ class _LyricsRendererState extends State<LyricsRenderer> {
       widget.chordNotation,
       widget.showChord,
       widget.lineHeight,
+      widget.lineGap,
       Object.hashAll(widget.breakingCharacters),
       widget.stanzaGap,
     );
@@ -175,6 +181,7 @@ class _LyricsRendererState extends State<LyricsRenderer> {
         notation: widget.chordNotation,
         showChords: widget.showChord,
         rowSpacing: widget.lineHeight,
+        lineGap: widget.lineGap,
         breakingCharacters: widget.breakingCharacters,
         stanzaGap: widget.stanzaGap,
       );
@@ -228,7 +235,8 @@ class _LyricsRendererState extends State<LyricsRenderer> {
               for (var s = 0; s < layout.stanzas.length; s++) ...[
                 if (s > 0) SizedBox(height: layout.stanzaGap),
                 for (var r = 0; r < layout.stanzas[s].rows.length; r++) ...[
-                  if (r > 0) SizedBox(height: widget.lineHeight),
+                  if (r > 0)
+                    SizedBox(height: layout.stanzas[s].spaceBefore(r)),
                   ChordLyricRow(
                     key: r == 0 ? _stanzaKeys[s] : null,
                     row: layout.stanzas[s].rows[r],

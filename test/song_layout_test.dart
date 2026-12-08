@@ -335,4 +335,68 @@ void main() {
       expect(layout.stanzas.single.height, 10 + 4 + 6);
     });
   });
+
+  group('line gap', () {
+    SongLayout lay(
+      String text, {
+      List<String> additional = const [],
+      double lineGap = 3,
+      bool showChords = true,
+      LyricsStyle? using,
+      double maxWidth = 1000,
+    }) =>
+        layoutSong(
+          parseSong(text, additionalLyrics: additional),
+          style: using ?? style,
+          maxWidth: maxWidth,
+          rowSpacing: 4,
+          lineGap: lineGap,
+          showChords: showChords,
+        );
+
+    List<double> spaces(SongLayout layout) => [
+          for (final stanza in layout.stanzas)
+            for (var r = 0; r < stanza.rows.length; r++) stanza.spaceBefore(r),
+        ];
+
+    test('adds space before each line without a chord row', () {
+      final layout = lay('a\nb\nc');
+      expect(spaces(layout), [0, 4 + 3, 4 + 3]);
+      expect(layout.stanzas.single.height, 3 * 10 + 2 * (4 + 3));
+    });
+
+    test('leaves lines with a chord row as they were', () {
+      expect(spaces(lay('[C]a\n[D]b\nc')), [0, 4, 4 + 3]);
+    });
+
+    test('applies to every line when chords are hidden', () {
+      expect(spaces(lay('[C]a\n[D]b', showChords: false)), [0, 4 + 3]);
+    });
+
+    test('keeps wrapped rows and additional lines with their line', () {
+      final layout = lay('aaa bbb\nc', additional: ['x\ny'], maxWidth: 50);
+      expect(
+        layout.stanzas.single.rows.map((r) => r.lyrics),
+        ['aaa', 'bbb', 'x', 'c', 'y'],
+      );
+      expect(spaces(layout), [0, 4, 4, 4 + 3, 4]);
+    });
+
+    test('is scaled with the text', () {
+      final scaled = LyricsStyle(
+        lyrics: _lyrics,
+        chords: _chords,
+        textScaler: const TextScaler.linear(2),
+      );
+      expect(spaces(lay('a\nb', using: scaled)), [0, 4 + 6]);
+    });
+
+    test('is off by default', () {
+      expect(spaces(lay('a\nb', lineGap: 0)), [0, 4]);
+    });
+
+    test('does not change the gap between stanzas', () {
+      expect(lay('a\n\nb').stanzaGap, lay('a\n\nb', lineGap: 0).stanzaGap);
+    });
+  });
 }

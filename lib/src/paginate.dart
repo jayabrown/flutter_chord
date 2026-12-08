@@ -92,14 +92,8 @@ List<LyricsPage> paginate(
   ];
 }
 
-double _rowsHeight(LaidOutStanza stanza, int start, int end) {
-  var height = 0.0;
-  for (var r = start; r < end; r++) {
-    height += stanza.rows[r].height;
-    if (r > start) height += stanza.rowSpacing;
-  }
-  return height;
-}
+double _rowsHeight(LaidOutStanza stanza, int start, int end) =>
+    stanza.heightOf(start, end);
 
 /// Height a stanza needs to start in a column: itself, plus for a label
 /// the gap and the stanza it labels. That stanza moves whole when it fits

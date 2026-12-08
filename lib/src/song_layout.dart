@@ -105,6 +105,10 @@ class LaidOutRow {
   /// of the lyrics themselves.
   final bool isAdditional;
 
+  /// Space above this row on top of [LaidOutStanza.rowSpacing], when it is
+  /// not the first row of its stanza. See the `lineGap` of [layoutSong].
+  final double extraSpaceAbove;
+
   const LaidOutRow({
     required this.lyrics,
     required this.lyricStyle,
@@ -113,7 +117,20 @@ class LaidOutRow {
     required this.lyricHeight,
     required this.chordRowHeight,
     this.isAdditional = false,
+    this.extraSpaceAbove = 0,
   });
+
+  /// A copy of this row with [extraSpaceAbove] set to [space].
+  LaidOutRow withExtraSpaceAbove(double space) => LaidOutRow(
+        lyrics: lyrics,
+        lyricStyle: lyricStyle,
+        chords: chords,
+        lyricWidth: lyricWidth,
+        lyricHeight: lyricHeight,
+        chordRowHeight: chordRowHeight,
+        isAdditional: isAdditional,
+        extraSpaceAbove: space,
+      );
 
   double get height => chordRowHeight + lyricHeight;
 
@@ -136,9 +153,23 @@ class LaidOutStanza {
     this.keepWithNext = false,
   });
 
-  double get height =>
-      rows.fold<double>(0, (sum, row) => sum + row.height) +
-      rowSpacing * max(0, rows.length - 1);
+  /// Vertical space between row [index] and the row before it. Zero for
+  /// the first row.
+  double spaceBefore(int index) =>
+      index == 0 ? 0 : rowSpacing + rows[index].extraSpaceAbove;
+
+  double get height => heightOf(0, rows.length);
+
+  /// Height of rows [start] up to [end] (exclusive) shown together, with
+  /// the space between them but not the space before [start].
+  double heightOf(int start, int end) {
+    var height = 0.0;
+    for (var r = start; r < end; r++) {
+      height += rows[r].height;
+      if (r > start) height += spaceBefore(r);
+    }
+    return height;
+  }
 }
 
 class SongLayout {
@@ -154,6 +185,13 @@ class SongLayout {
 
 /// Lays [document] out for [maxWidth]: transposes chords, wraps long lines
 /// and places every chord over its syllable.
+///
+/// [rowSpacing] goes between all rows of a stanza. [lineGap] is added
+/// before the first row of each line that has no chord row, so wrapped
+/// rows and additional lines stay grouped with their line while separate
+/// lines stay clear of each other. It is scaled by the style's text
+/// scaler, like the text. Rows with chords are unchanged: their chord row
+/// already separates them.
 SongLayout layoutSong(
   SongDocument document, {
   required LyricsStyle style,
@@ -162,24 +200,32 @@ SongLayout layoutSong(
   ChordNotation notation = ChordNotation.american,
   bool showChords = true,
   double rowSpacing = 0,
+  double lineGap = 0,
   List<String> breakingCharacters = const [],
   StanzaGap stanzaGap = StanzaGap.lyricLine,
 }) {
   final transposer = ChordTransposer(notation, transpose: transpose);
+  final scaledLineGap = style.textScaler.scale(lineGap);
+  List<LaidOutRow> rowsOf(LyricLine line) {
+    final rows = layoutLine(
+      line,
+      style: style,
+      maxWidth: maxWidth,
+      transposer: transposer,
+      showChords: showChords,
+      breakingCharacters: breakingCharacters,
+    );
+    // A chord row already keeps the line clear of the one above.
+    if (scaledLineGap <= 0 || rows.isEmpty || rows.first.chordRowHeight > 0) {
+      return rows;
+    }
+    return [rows.first.withExtraSpaceAbove(scaledLineGap), ...rows.skip(1)];
+  }
+
   final stanzas = [
     for (final stanza in document.stanzas)
       LaidOutStanza(
-        [
-          for (final line in stanza.lines)
-            ...layoutLine(
-              line,
-              style: style,
-              maxWidth: maxWidth,
-              transposer: transposer,
-              showChords: showChords,
-              breakingCharacters: breakingCharacters,
-            ),
-        ],
+        [for (final line in stanza.lines) ...rowsOf(line)],
         rowSpacing: rowSpacing,
         keepWithNext: stanza.isLabel,
       ),

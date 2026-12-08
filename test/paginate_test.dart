@@ -222,4 +222,21 @@ void main() {
       }
     }
   });
+
+  test('counts the extra space above rows', () {
+    // Without the extra space the stanza is 40 high and fits a column;
+    // with it, 70, so it has to split.
+    final stanza = LaidOutStanza(
+      [
+        _row(10),
+        for (var i = 0; i < 3; i++) _row(10).withExtraSpaceAbove(10),
+      ],
+      rowSpacing: 0,
+    );
+    expect(stanza.height, 70);
+    final pages = paginate(_song([stanza]), columns: 2, columnHeight: 60);
+    expect(_describe(pages), [
+      ['0:0-3', '0:3-4'],
+    ]);
+  });
 }
