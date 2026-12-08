@@ -341,6 +341,7 @@ void main() {
       String text, {
       List<String> additional = const [],
       double lineGap = 3,
+      double? additionalSpacing,
       bool showChords = true,
       LyricsStyle? using,
       double maxWidth = 1000,
@@ -351,6 +352,7 @@ void main() {
           maxWidth: maxWidth,
           rowSpacing: 4,
           lineGap: lineGap,
+          additionalSpacing: additionalSpacing,
           showChords: showChords,
         );
 
@@ -380,6 +382,20 @@ void main() {
         ['aaa', 'bbb', 'x', 'c', 'y'],
       );
       expect(spaces(layout), [0, 4, 4, 4 + 3, 4]);
+    });
+
+    test('additional spacing replaces row spacing before additional rows', () {
+      final layout = lay(
+        'aaa bbb\nc',
+        additional: ['x\ny', 'z'],
+        maxWidth: 50,
+        additionalSpacing: 1,
+      );
+      expect(
+        layout.stanzas.single.rows.map((r) => r.lyrics),
+        ['aaa', 'bbb', 'x', 'z', 'c', 'y'],
+      );
+      expect(spaces(layout), [0, 4, 1, 1, 4 + 3, 1]);
     });
 
     test('is scaled with the text', () {

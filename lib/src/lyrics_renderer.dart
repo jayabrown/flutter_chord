@@ -38,6 +38,10 @@ class LyricsRenderer extends StatefulWidget {
   /// [lineHeight]. Scaled by [scaleFactor]. See [layoutSong].
   final double lineGap;
 
+  /// Height before each row of [additionalLyrics], in place of
+  /// [lineHeight]. Defaults to [lineHeight]. See [layoutSong].
+  final double? additionalSpacing;
+
   /// Widget before the lyrics start.
   final Widget? leadingWidget;
 
@@ -96,6 +100,7 @@ class LyricsRenderer extends StatefulWidget {
     this.scrollSpeed = 0,
     this.lineHeight = 8.0,
     this.lineGap = 0,
+    this.additionalSpacing,
     this.scrollPhysics = const ClampingScrollPhysics(),
     this.leadingWidget,
     this.trailingWidget,
@@ -169,6 +174,7 @@ class _LyricsRendererState extends State<LyricsRenderer> {
       widget.showChord,
       widget.lineHeight,
       widget.lineGap,
+      widget.additionalSpacing,
       Object.hashAll(widget.breakingCharacters),
       widget.stanzaGap,
     );
@@ -182,6 +188,7 @@ class _LyricsRendererState extends State<LyricsRenderer> {
         showChords: widget.showChord,
         rowSpacing: widget.lineHeight,
         lineGap: widget.lineGap,
+        additionalSpacing: widget.additionalSpacing,
         breakingCharacters: widget.breakingCharacters,
         stanzaGap: widget.stanzaGap,
       );

@@ -106,7 +106,8 @@ class LaidOutRow {
   final bool isAdditional;
 
   /// Space above this row on top of [LaidOutStanza.rowSpacing], when it is
-  /// not the first row of its stanza. See the `lineGap` of [layoutSong].
+  /// not the first row of its stanza. Negative to sit closer. See the
+  /// `lineGap` and `additionalSpacing` of [layoutSong].
   final double extraSpaceAbove;
 
   const LaidOutRow({
@@ -192,6 +193,10 @@ class SongLayout {
 /// lines stay clear of each other. It is scaled by the style's text
 /// scaler, like the text. Rows with chords are unchanged: their chord row
 /// already separates them.
+///
+/// [additionalSpacing], when given, replaces [rowSpacing] before the rows
+/// of additional lines, so they can sit closer to the line they belong
+/// to. It is not scaled.
 SongLayout layoutSong(
   SongDocument document, {
   required LyricsStyle style,
@@ -201,6 +206,7 @@ SongLayout layoutSong(
   bool showChords = true,
   double rowSpacing = 0,
   double lineGap = 0,
+  double? additionalSpacing,
   List<String> breakingCharacters = const [],
   StanzaGap stanzaGap = StanzaGap.lyricLine,
 }) {
@@ -215,11 +221,20 @@ SongLayout layoutSong(
       showChords: showChords,
       breakingCharacters: breakingCharacters,
     );
-    // A chord row already keeps the line clear of the one above.
-    if (scaledLineGap <= 0 || rows.isEmpty || rows.first.chordRowHeight > 0) {
-      return rows;
-    }
-    return [rows.first.withExtraSpaceAbove(scaledLineGap), ...rows.skip(1)];
+    final additionalExtra =
+        additionalSpacing == null ? 0.0 : additionalSpacing - rowSpacing;
+    return [
+      for (var i = 0; i < rows.length; i++)
+        if (i == 0)
+          // A chord row already keeps the line clear of the one above.
+          rows[i].chordRowHeight > 0 || scaledLineGap == 0
+              ? rows[i]
+              : rows[i].withExtraSpaceAbove(scaledLineGap)
+        else if (rows[i].isAdditional && additionalExtra != 0)
+          rows[i].withExtraSpaceAbove(additionalExtra)
+        else
+          rows[i],
+    ];
   }
 
   final stanzas = [
